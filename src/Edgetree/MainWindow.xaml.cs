@@ -1017,6 +1017,7 @@ public partial class MainWindow : Window
 
         StartStuckCaptureWatchdog();
         StartNetworkRootStatusWatch();
+        StartDriveSpaceWatch();
 
         // 속성 comes up on a shell thread with nothing tying it to this
         // window - see the class for where and in which band it would open.
@@ -14128,6 +14129,11 @@ public partial class MainWindow : Window
         Resources["ViewerCaptionRowGap"] = new Thickness(0, verticalPadding, 0, 0);
         Resources["ViewerCaptionChipRowGap"] =
             new Thickness(0, verticalPadding, -chipGap, 0);
+        // A selected drive's space bar under the caption (2026-12-02). Sized
+        // with the caption's font so the two keep their proportion under
+        // Ctrl +/-; the line under it already does through its font size.
+        Resources["ViewerDriveBarWidth"] = Math.Round(200.0 * scale);
+        Resources["ViewerDriveBarHeight"] = Math.Max(4.0, Math.Round(6.0 * scale));
 
         // Not scaled by the font like the metrics around it: this is a pointer
         // target, so it wants to stay the size the user picked regardless of
@@ -14688,6 +14694,10 @@ public partial class MainWindow : Window
         // (which takes the tree's own size through the tooltip's FontSize).
         appResources["TreeTooltipDetailFontSize"] =
             SecondaryFontSize(ExplorerTree.FontSize, stepsDown: 1, floor: 8.0);
+        // A drive row's space after its name: two steps down, so it reads as
+        // a note on the name rather than part of it.
+        appResources["TreeDriveSpaceFontSize"] =
+            SecondaryFontSize(ExplorerTree.FontSize, stepsDown: 2, floor: 8.0);
         // The context menu's image-thumbnail slot (see UpdateThumbnailRow):
         // 4:3, sized to roughly fill the menu's own width at any font zoom.
         // The MAX matters as much as the min: the slot's Image reports the
@@ -19218,6 +19228,9 @@ public partial class MainWindow : Window
         // appeared and never change again. Skips the ones already watched; a
         // network root's comes from the status poll within two seconds.
         StartDriveWatchers();
+
+        // Its space likewise: read now if local, by the poll if network.
+        RefillDriveSpace();
     }
 
     // Debug builds only. WHAT THIS HAS TO SETTLE FIRST is whether a virtual
@@ -19695,12 +19708,14 @@ public partial class MainWindow : Window
             var needWatcher = paths
                 .Where(p => !IsWatched(p) && !_networkWatchFailed.Contains(p))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var needSpace = NetworkDriveSpaceDue(networkRoots);
 
-            var (offline, madeWatchers, failedWatches) = await Task.Run(() =>
+            var (offline, madeWatchers, failedWatches, spaces) = await Task.Run(() =>
             {
                 var down = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var made = new List<FileSystemWatcher>();
                 var failed = new List<string>();
+                var space = new Dictionary<string, (long Total, long Free)?>(StringComparer.OrdinalIgnoreCase);
                 foreach (string path in paths)
                 {
                     if (FileSystemService.RefreshNetworkRootState(path))
@@ -19712,6 +19727,12 @@ public partial class MainWindow : Window
                     if (needLabel.Contains(path))
                     {
                         FileSystemService.ReadNetworkDriveLabel(path);
+                    }
+
+                    // Only now that the root has answered - see DriveSpace.
+                    if (needSpace.Contains(path))
+                    {
+                        space[path] = DriveSpace.Read(path);
                     }
 
                     if (needWatcher.Contains(path))
@@ -19730,7 +19751,7 @@ public partial class MainWindow : Window
                         }
                     }
                 }
-                return (down, made, failed);
+                return (down, made, failed, space);
             });
 
             AdoptNetworkWatchers(madeWatchers);
@@ -19739,6 +19760,7 @@ public partial class MainWindow : Window
             {
                 ApplyNetworkDriveLabels();
             }
+            ApplyDriveSpace(spaces);
 
             foreach (var root in networkRoots)
             {
@@ -19758,6 +19780,7 @@ public partial class MainWindow : Window
                     if (isOffline)
                     {
                         CaptureNetworkBranch(root);
+                        ForgetDriveSpace(root);
                     }
                     ApplyNetworkOfflineState(root, isOffline);
                     if (!isOffline)
@@ -20993,6 +21016,9 @@ public partial class MainWindow : Window
         // is what covers startup, since nothing else would ask until a device
         // message arrived.
         RefreshCloudDriveRoots();
+
+        // New rows, so the space they had goes back on (see DriveSpace).
+        RefillDriveSpace();
     }
 
     // save: false lets a batch (HideFolder_Click) write settings once at the end
@@ -32866,9 +32892,13 @@ public partial class MainWindow : Window
             ViewerCarouselBar.Visibility = Visibility.Collapsed;
             _viewerFolderCount = default;
             ShowViewerFolderPlayBar(false);
+            UpdateViewerDriveSpace();
             UpdateFilmstrip(null);
             return;
         }
+
+        // A drive's space bar under the caption (see DriveSpace).
+        RefreshDriveSpaceOnLanding(current);
 
         // A FOLDER SHOWS WHAT IS INSIDE IT (2026-08-11).
         //

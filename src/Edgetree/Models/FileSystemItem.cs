@@ -73,6 +73,49 @@ public class FileSystemItem : INotifyPropertyChanged
         OnPropertyChanged(nameof(Icon));
     }
 
+    // A drive row's size and free space (2026-12-02), -1 until read. Set from
+    // MainWindow's drive-space reads; any other row keeps -1 and an empty text.
+    public long DriveTotalBytes { get; private set; } = -1;
+    public long DriveFreeBytes { get; private set; } = -1;
+
+    // What the tree prints after the drive's name, leading space included,
+    // in a smaller size (the row template's second Run). Empty, not null, when
+    // there is nothing to say, so the Run collapses to nothing.
+    public string DriveSpaceText { get; private set; } = string.Empty;
+
+    public void SetDriveSpace(long total, long free)
+    {
+        if (DriveKind is null)
+        {
+            return;
+        }
+
+        string text = string.Format(Strings.DriveSpaceTree,
+            DriveSpace.FormatSize(total), DriveSpace.FormatSize(free));
+        DriveTotalBytes = total;
+        DriveFreeBytes = free;
+
+        // Compared as text, so a read that moved the free space by a few bytes
+        // does not re-lay the row - and a language switch, which changes the
+        // words but not the numbers, still reaches it on the next read.
+        if (DriveSpaceText != text)
+        {
+            DriveSpaceText = text;
+            OnPropertyChanged(nameof(DriveSpaceText));
+        }
+    }
+
+    public void ClearDriveSpace()
+    {
+        DriveTotalBytes = -1;
+        DriveFreeBytes = -1;
+        if (DriveSpaceText.Length > 0)
+        {
+            DriveSpaceText = string.Empty;
+            OnPropertyChanged(nameof(DriveSpaceText));
+        }
+    }
+
     // Only the first DisplayCap children are ever placed in Children at once;
     // the rest wait in _overflow behind a single "더 보기" row. Keeping the
     // virtualizing TreeView from ever holding thousands of realized rows is

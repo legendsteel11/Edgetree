@@ -3936,6 +3936,10 @@
              is what is actually behind it, not over the row. -->
         <SolidColorBrush x:Key="PlaceBadgeRimBrush"
                 Color="#66000000"/>
+        <!-- A drive's space bar from 90% used - Explorer's red for the same
+             bar, one value for both themes like the badges above. -->
+        <SolidColorBrush x:Key="DriveSpaceFullBrush"
+                Color="#FFDA2626"/>
 
         <SolidColorBrush x:Key="GrabLineRestBrush"
                 Color="#606B6B6B"/>
@@ -4831,14 +4835,23 @@
                      whole height rather than a minimum; with LineHeight left at
                      Auto the strategy is not consulted at all, so it is safe to
                      state here once and drive the height from one place. -->
+                <!-- A DRIVE'S SPACE RIDES ON THE NAME (2026-12-02, on request):
+                     "C: (930GB 중 614GB 사용 가능)". A second Run rather than a
+                     second element, so the one ellipsis trims the space text
+                     first and the name last, and nothing about the row's
+                     layout changes for the rows that have none (an empty Run
+                     is nothing). Smaller, never fainter - and normal weight, so
+                     폴더만 굵게 does not make a number bold.
+                     The fit-width measure (MeasureTextWidth) reads Text, which
+                     is both Runs at the name's size, so a drive row asks a few
+                     pixels more than it draws. Left that way: it errs wide. -->
                 <TextBlock x:Name="NameText"
                            Grid.Column="1"
-                           Text="{Binding Name}"
                            VerticalAlignment="Center"
                         LineHeight="{DynamicResource RowLineHeight}"
                         LineStackingStrategy="BlockLineHeight"
                         Style="{StaticResource RowPathTooltip}"
-                        TextTrimming="CharacterEllipsis"/>
+                        TextTrimming="CharacterEllipsis"><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="{Binding DriveSpaceText, Mode=OneWay}" FontSize="{DynamicResource TreeDriveSpaceFontSize}" FontWeight="Normal"/></TextBlock>
                 <!-- VS Code-style inline rename: swapped in for NameText while
                      IsEditing (see the DataTrigger below) instead of opening a
                      separate popup dialog. Focus/selection and commit/cancel
@@ -11532,6 +11545,44 @@
                                 FontSize="{DynamicResource MenuThumbnailInfoFontSize}"
                                 TextAlignment="Center"
                                 Margin="{DynamicResource ViewerCaptionRowGap}"/>
+                        <!-- A SELECTED DRIVE'S SPACE (2026-12-02, on request):
+                             a bar like Explorer's This PC, then the numbers.
+                             Shown for a drive row once its space has been read
+                             (see MainWindow.DriveSpace); every other selection
+                             leaves it collapsed. The two columns' star widths
+                             are set from code to used and free, so the bar is
+                             laid out once per read and nothing animates.
+                             Blue, and red from 90% used - Explorer's own two
+                             states for the same bar. The line under it is the
+                             caption's size at full ink: this app marks
+                             secondary text by size, not by fading. -->
+                        <StackPanel x:Name="ViewerDriveSpacePanel"
+                                HorizontalAlignment="Center"
+                                Visibility="Collapsed"
+                                Margin="{DynamicResource ViewerCaptionRowGap}">
+                            <Grid Width="{DynamicResource ViewerDriveBarWidth}"
+                                    Height="{DynamicResource ViewerDriveBarHeight}"
+                                    Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition x:Name="ViewerDriveUsedColumn"
+                                            Width="0*"/>
+                                    <ColumnDefinition x:Name="ViewerDriveFreeColumn"
+                                            Width="1*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.ColumnSpan="2"
+                                        Background="{DynamicResource ControlBorder}"
+                                        CornerRadius="2"/>
+                                <Border x:Name="ViewerDriveUsedFill"
+                                        Grid.Column="0"
+                                        Background="{DynamicResource AccentForeground}"
+                                        CornerRadius="2"/>
+                            </Grid>
+                            <TextBlock x:Name="ViewerDriveSpaceText"
+                                    Foreground="{DynamicResource ForegroundText}"
+                                    FontSize="{DynamicResource MenuThumbnailInfoFontSize}"
+                                    TextAlignment="Center"
+                                    Margin="{DynamicResource ViewerCaptionRowGap}"/>
+                        </StackPanel>
                         <!-- Its own centred row rather than the right end of
                              the metadata line: both caption lines are centred,
                              and hanging controls off one end of a centred line

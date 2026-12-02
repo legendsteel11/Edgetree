@@ -941,6 +941,16 @@ public static class Strings
     // tree is listing beside it - so the sentence says which question it is
     // answering.
     public static string ViewerFolderItemCount = "볼 수 있는 파일 {0}개";
+    // A drive's space (2026-12-02). {0} total, {1} free, {2} percent used.
+    // The tree's is appended to the drive's name in a smaller size, leading
+    // space included, worded the way Explorer's This PC words it in each
+    // language; the panel's sits under the drive's caption, beside its bar,
+    // and says it in the tree's order with the percentage after.
+    // DriveSizeFormat joins a number to its unit: Explorer writes "930GB" in
+    // Korean and "930 GB" in English.
+    public static string DriveSpaceTree = " ({0} 중 {1} 사용 가능)";
+    public static string DriveSpacePanel = "{0} 중 {1} 사용 가능  ·  {2}% 사용 중";
+    public static string DriveSizeFormat = "{0}{1}";
     // The folder's own play button. "전체" is the load-bearing word: pressing it
     // does not play one file, it puts the folder on and keeps it on.
     public static string ViewerFolderPlayAll = "폴더 전체 재생";
@@ -1681,6 +1691,9 @@ public static class Strings
         ViewerRepeatHint = "right-click to change";
         ViewerBackgroundPlay = "Background play · keeps going in other folders";
         ViewerFolderItemCount = "{0} can be shown here";
+        DriveSpaceTree = " ({1} free of {0})";
+        DriveSpacePanel = "{1} free of {0}  ·  {2}% used";
+        DriveSizeFormat = "{0} {1}";
         ViewerFolderPlayAll = "Play this folder";
         ViewerPlaybackUnsupported = "This format can't be played here · Enter opens it in the default app";
         ViewerPlaybackInterrupted = "Playback stopped · press play to resume, Enter opens it in the default app";
