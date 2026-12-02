@@ -45,25 +45,37 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
-    // FOUR LINES, nineteen days after v2.9.1, so no burial question. Find in
-    // the text view gets its count and scroll-bar marks; the tree's row and
-    // folder backgrounds reach its left edge; a rename no longer lets the
-    // auto-hidden window slide away; and a start that waited on a hung network
-    // drive, written as what now happens rather than what used to. The
-    // English for the first two came from an outside review (Find in text,
-    // its folder section), taken whole.
-    version: 'v2.9.2',
+    // MERGED WITH v2.9.2 (the author's call, 2026-12-02, five days after it):
+    // the newest card carries both releases' lines, features first and
+    // v2.9.3's fix last, and v2.9.2's own entry is gone so the arrows do not
+    // step between two near-identical cards. The READMEs and the release
+    // notes keep the two apart.
+    // v2.9.3 brings drive space (the panel always, the tree behind an option
+    // that is off by default), the tray icon's click as a hide/show toggle,
+    // a video size of its own, and earlier versions' lines in Windows' tray
+    // icon list cleared - said as what now happens. The English is the
+    // author's from an outside review, with "picture size" kept to the app's
+    // own label (Picture size).
+    version: 'v2.9.3',
     ko: [
+      '드라이브 남은 용량을 멀티미디어 패널에서 확인할 수 있으며, 옵션에서 트리에도 표시할 수 있습니다.',
+      '트레이 아이콘을 클릭해서 앱을 숨기거나 다시 펼칠 수 있습니다.',
       '텍스트 찾기에서 결과 개수와 스크롤바의 결과 위치를 확인할 수 있습니다.',
       '트리에서 선택한 행과 폴더 구간의 배경이 왼쪽 끝까지 표시되도록 변경되었습니다.',
+      '영상 크기(맞춤 · 1:1 · 채우기)가 그림 크기와 따로 저장되도록 개선되었습니다.',
       '자동 숨김 상태에서 이름 바꾸기 중에는 창이 숨겨지지 않도록 개선되었습니다.',
       '네트워크 드라이브가 응답하지 않아도 앱이 지연 없이 시작되도록 개선되었습니다.',
+      'Windows 설정의 트레이 아이콘 목록에 이전 버전 항목이 쌓이지 않도록 개선되었습니다.',
     ],
     en: [
+      "See each drive's free space in the multimedia panel, and in the tree if you turn it on in Options.",
+      'Click the tray icon to hide the app or bring it back.',
       'Find in text now shows the number of matches and marks where they are on the scroll bar.',
       'In the tree, the background of the selected row and its folder section now extends to the left edge.',
+      'Video size (Fit · 1:1 · Fill) is now remembered separately from picture size.',
       'With auto-hide on, the window no longer hides while you are renaming an item.',
       'The app now starts without delay even when a network drive is not responding.',
+      'Entries from earlier versions no longer pile up in the tray icon list in Windows Settings.',
     ],
   },
   {

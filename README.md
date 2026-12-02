@@ -1,4 +1,4 @@
-# Edgetree v2.9.2
+# Edgetree v2.9.3
 
 [한국어 안내](README-ko.md)
 
@@ -245,6 +245,13 @@ lands in `releases/v<version>/` beside the other two. The script reads its
 version out of the exe it packages, so bumping the csproj is enough.
 
 ## Changelog
+
+### v2.9.3 (2026-12-02)
+
+- See each drive's free space in the multimedia panel, and in the tree if you turn it on in Options.
+- Click the tray icon to hide the app or bring it back.
+- Video size (Fit · 1:1 · Fill) is now remembered separately from picture size.
+- Entries from earlier versions no longer pile up in the tray icon list in Windows Settings.
 
 ### v2.9.2 (2026-11-27)
 
