@@ -9330,6 +9330,54 @@ public partial class MainWindow : Window
         Activate();
     }
 
+    // THE TRAY ICON'S LEFT CLICK TOGGLES (2026-12-02, on request): a window in
+    // view goes to the tray, any other is brought back. "In view" means shown,
+    // not minimized, and with no ordinary window in front of it - read from
+    // the z-order, because the taskbar holds the foreground by the time the
+    // click arrives (see WindowCover). A buried window is therefore brought
+    // forward first rather than hidden, and a second click hides it.
+    //
+    // An auto-hidden sidebar collapsed to its sliver counts as not in view,
+    // the same rule the tray menu's 열기 / 트레이로 row follows, so the click
+    // still brings it back pinned open (RestoreFromOutside).
+    public void ToggleFromTrayClick()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        bool inView = IsShowingToUser && WindowState != WindowState.Minimized;
+        IntPtr cover = inView && hwnd != IntPtr.Zero && !NativeMethods.HasTopmostStyle(hwnd)
+            ? WindowCover.FindCover(hwnd)
+            : IntPtr.Zero;
+
+        if (inView && cover == IntPtr.Zero)
+        {
+            LogTrayClick("hide to tray");
+            HideToTray();
+            return;
+        }
+
+        LogTrayClick(inView
+            ? $"bring forward, covered by 0x{cover.ToInt64():X} [{WindowCover.ClassName(cover)}]"
+            : "open");
+        RestoreFromOutside();
+    }
+
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void LogTrayClick(string what)
+    {
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Edgetree");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(
+                Path.Combine(dir, "autohide.log"),
+                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  tray click: {what}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     private void HideToTray()
     {
         // While tray-hidden the process can live for days and then end

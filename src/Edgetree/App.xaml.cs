@@ -376,9 +376,11 @@ public partial class App : Application
 
     private void TrayIcon_MouseClick(object? sender, System.Windows.Forms.MouseEventArgs e)
     {
+        // A toggle since 2026-12-02: a window in view goes to the tray, any
+        // other comes back (see MainWindow.ToggleFromTrayClick).
         if (e.Button == System.Windows.Forms.MouseButtons.Left)
         {
-            RestoreMainWindow();
+            (MainWindow as MainWindow)?.ToggleFromTrayClick();
             return;
         }
 
