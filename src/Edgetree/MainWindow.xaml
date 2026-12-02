@@ -1857,9 +1857,29 @@
              hidden by other means in between). -->
         <ContextMenu x:Key="TrayContextMenu"
                 Style="{StaticResource DarkContextMenuStyle}"
+                MinWidth="{DynamicResource TrayMenuMinWidth}"
                 Opened="AnyMenu_Opened"
                 Closed="AnyMenu_Closed"
                 PreviewMouseRightButtonUp="ContextMenu_PreviewMouseRightButtonUp">
+            <!-- Labels centred, in this menu only (2026-12-02, on request). With
+                 a floor width wider than its words, left-aligned rows left a
+                 ragged empty right half; centred, the three words read as one
+                 column of buttons. Every other menu keeps its left edge, since
+                 its rows carry check marks, gestures and arrows that a centred
+                 label would wander away from. -->
+            <ContextMenu.Resources>
+                <Style TargetType="MenuItem"
+                        BasedOn="{StaticResource {x:Type MenuItem}}">
+                    <Setter Property="HeaderTemplate">
+                        <Setter.Value>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}"
+                                        HorizontalAlignment="Center"/>
+                            </DataTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ContextMenu.Resources>
             <!-- Addressed by AutomationId, never by position and never by
                  x:Name: a MenuItem declared in a resource dictionary gets no
                  code-behind field, and positional matching has broken two

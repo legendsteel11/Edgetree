@@ -14678,6 +14678,13 @@ public partial class MainWindow : Window
         appResources["MenuPadding"] = new Thickness(
             menuHorizontalPadding, menuVerticalPadding,
             menuHorizontalPadding, menuVerticalPadding);
+        // The tray menu's floor width. Its rows are single short words, so it
+        // sized itself to the longest one and came up as a narrow strip under
+        // the cursor (2026-12-02). The floor gives its centred labels room on
+        // both sides. It counts the 20px the menu template keeps clear for the
+        // shadow, so the box on screen is 20px narrower than this: 112px at
+        // the default font, settled by eye after 140 read as too wide.
+        appResources["TrayMenuMinWidth"] = Math.Round(132.0 * scale);
 
         // What a SCROLLING menu keeps clear around its rows - applied only
         // while the bar is showing (see MenuScrollViewerStyle), so a menu that
