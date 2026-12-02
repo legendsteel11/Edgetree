@@ -363,6 +363,10 @@ public partial class App : Application
         };
         _trayIcon.MouseClick += TrayIcon_MouseClick;
 
+        // Windows keeps one tray settings line per exe path; drop the ones
+        // earlier copies of the app left behind (see TrayIconHistory).
+        TrayIconHistory.RemoveStaleEntriesInBackground();
+
         // No ContextMenuStrip any more. The rows moved into MainWindow.xaml as
         // a WPF ContextMenu (see MainWindow.ShowTrayContextMenu): this was the
         // one surface in the app still wearing the system's own look, because
