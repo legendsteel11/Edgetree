@@ -13577,6 +13577,12 @@ public partial class MainWindow : Window
     // stripe is an easy target - the width is visual, not a hit-test budget.
     // 8 is thick enough to be an easy target without eating much screen edge.
     //
+    // ONLY AT A SCREEN EDGE (2026-12-02). Docked beside a taskbar on the same
+    // side, the sidebar's edge is the work area's, the cursor runs on over the
+    // taskbar, and a thin stripe has to be aimed at. Left to this row rather
+    // than worked around: a wider invisible hit strip there would be crossed
+    // on every trip to the taskbar.
+    //
     // Purely cosmetic for the next time the window actually collapses
     // (EnterAutoHide/CloseAutoHideReveal both read the width fresh) - not
     // applied live because the Options button that reaches this setting is
