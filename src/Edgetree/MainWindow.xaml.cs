@@ -745,6 +745,7 @@ public partial class MainWindow : Window
         // 첫 그림부터 그 상태로 온다 - 위의 필터·정렬을 첫 폴더 읽기 전에 세우는
         // 것과 같은 이유.
         _viewerRest = ParseViewerRest(_settings.ViewerRest);
+        _viewerFilmRest = ParseViewerRest(_settings.ViewerFilmRest);
 
         // 지난 세션의 창 모드 기하를 이 세션의 것으로 들인다 (2026-08-17).
         //
@@ -13195,6 +13196,7 @@ public partial class MainWindow : Window
         // 닫혀 있어도 세워 두어야 - 아래에서 열리는 경우 첫 그림이 이 상태로 온다.
         // 화면에 이미 그림이 있는 경우는 아래 viewerLook 갈래가 다시 맞춘다.
         _viewerRest = ParseViewerRest(_settings.ViewerRest);
+        _viewerFilmRest = ParseViewerRest(_settings.ViewerFilmRest);
 
         // THE WINDOW IS ON SCREEN FOR THE WHOLE OF THE REST OF THIS, and the
         // setting has to say so. Everything below is applied to a visible
@@ -13332,7 +13334,16 @@ public partial class MainWindow : Window
             // 화면에 있는 그림을 프리셋이 말한 크기로 다시 맞춘다. ByHand가 아닌
             // 것은 이것이 손이 아니라 프리셋이고, 값은 ApplyTo가 이미 적었기
             // 때문 - 여기서 또 적으면 프리셋이 자기 값을 자기에게 되쓴다.
-            SetViewerRest(_viewerRest);
+            // A film on screen takes the films' rest the preset wrote, not the
+            // pictures' (2026-12-02).
+            if (ViewerShowingFilm)
+            {
+                ShowViewerRest(_viewerFilmRest);
+            }
+            else
+            {
+                SetViewerRest(_viewerRest);
+            }
         }
 
         // ---- 6. The folder it was saved in ------------------------------------
@@ -25043,6 +25054,8 @@ public partial class MainWindow : Window
     // SetViewerRestByHand).
     private enum ViewerRestMode { Fit, Actual, Fill }
     private ViewerRestMode _viewerRest;
+    // A film's own rest, apart from the pictures' (AppSettings.ViewerFilmRest).
+    private ViewerRestMode _viewerFilmRest;
     // Fill is fit's sibling, not a number: cover the panel, cropping the
     // overflow. Like fit it is a moving ratio recomputed from the host size,
     // so it cannot live in _viewerZoom - this flag says the null there means
@@ -26837,9 +26850,10 @@ public partial class MainWindow : Window
             {
                 _viewerZoomPath = path;
                 // The REMEMBERED rest state, not always fit: picking 1:1 once
-                // is meant to carry down a folder.
-                _viewerZoom = ViewerRestZoom;
-                _viewerFill = ViewerRestIsFill;
+                // is meant to carry down a folder. A film's still takes the
+                // films' rest, so it does not jump when playback starts.
+                _viewerZoom = RestZoomFor(path);
+                _viewerFill = RestIsFillFor(path);
                 ViewerZoomPan.X = 0;
                 ViewerZoomPan.Y = 0;
             }
@@ -28616,12 +28630,14 @@ public partial class MainWindow : Window
             _viewerPixelWidth = (int)ViewerMedia.NaturalVideoWidth;
             _viewerPixelHeight = (int)ViewerMedia.NaturalVideoHeight;
             _viewerDecodedWidth = _viewerPixelWidth;
-            // Arrives fitted, like every other file - a zoom carried over from
-            // the picture before it would drop the viewer into a corner of the
-            // film. Fill is a picture rest: a film cropped to the panel's
-            // shape unasked is not what pressing play meant.
-            _viewerZoom = ViewerRestZoom;
-            _viewerFill = false;
+            // Arrives at the FILMS' rest - a zoom carried over from the picture
+            // before it would drop the viewer into a corner of the film. Until
+            // 2026-12-02 this took the pictures' zoom with fill cleared, so a
+            // 1:1 kept for pictures put every film at 1:1; a film's own size
+            // is what the last size pressed on a film said (see
+            // SetViewerRestByHand), 채우기 included.
+            _viewerZoom = FilmRestZoom;
+            _viewerFill = FilmRestIsFill;
             ApplyViewerZoom();
         }
 
@@ -31920,14 +31936,19 @@ public partial class MainWindow : Window
         // rather than the picture (reported 2026-08-08). Leaving resets for the
         // same reason in reverse: a zoom chosen for the whole screen is a
         // strange place to drop someone back into a 900px panel.
-        _viewerZoom = ViewerRestZoom;
+        //
+        // A FILM CROSSES AT THE FILMS' REST (2026-12-02): it had been crossing
+        // at the pictures', which is how a middle click on a film kept landing
+        // at 1:1 - see SetViewerRestByHand.
+        bool film = ViewerShowingFilm;
+        _viewerZoom = film ? FilmRestZoom : ViewerRestZoom;
         // ViewerMediaIsSelection, not "_viewerVideoPath is null" - the fifth
         // guard in this panel to need the same correction: with background
         // play the path holds a TRACK while the panel shows a picture, and
         // the null form read that as "a film is showing" and dropped the fill
         // rest on every full-screen crossing (reported 2026-08-14, music
         // playing was the only difference).
-        _viewerFill = ViewerRestIsFill && !ViewerMediaIsSelection;
+        _viewerFill = film ? FilmRestIsFill : ViewerRestIsFill && !ViewerMediaIsSelection;
         ViewerZoomPan.X = 0;
         ViewerZoomPan.Y = 0;
 
@@ -37561,50 +37582,37 @@ public partial class MainWindow : Window
 
     private void ViewerFillChip_Click(object sender, RoutedEventArgs e) => SetViewerRestByHand(ViewerRestMode.Fill);
 
-    // 자름맞춤 FOR A FILM, and the reason it is a separate handler is the one
-    // thing it must not do: remember (2026-08-16, the author's call).
+    // 자름맞춤 FOR A FILM, from the 영상 크기 row. It was a handler apart for
+    // one thing it must not do - remember (2026-08-16, the author's call): a
+    // film cropped to the panel unasked was not what pressing play meant, so
+    // it moved the live flag only and the next film started fitted again.
     //
-    // The chips above set the REST state, which is what carries a choice down a
-    // folder - right for pictures, wrong here. A film cropped to the panel
-    // unasked is not what pressing play meant, which is why arriving films
-    // clear the flag outright; if this row wrote the rest, the NEXT film would
-    // arrive cropped and the clearing would be undone by the thing that set it.
-    // So it moves the live flag only, and the next film starts fitted again.
-    // Since 2026-11-02 the chips' own door refuses a film as well (see
-    // SetViewerRestByHand), so what still keeps this handler apart is the
-    // toggle: this row's 채우기 pressed again goes back to 맞춤.
+    // THAT RULE WAS REVERSED ON 2026-12-02, on report and by the author's
+    // choice. Films took the pictures' rest instead of fitted - 1:1 kept for
+    // pictures put every film at 1:1 - and a size pressed on a film lasted
+    // only until the next one. Films have a rest of their own now, written by
+    // SetViewerRestByHand, so this row goes through that door like the chips:
+    // pressed again it goes back to 맞춤, and either way the films' rest
+    // remembers it.
     //
-    // Nothing else had to be built. The cover scale is measured from
-    // _viewerPixelWidth/Height, which the film sets from its own natural size
-    // (see MediaOpened), and ViewerDisplayScale has always honoured the flag -
-    // the film simply had no way to ask and no reason to be asked.
+    // The cover scale is measured from _viewerPixelWidth/Height, which the
+    // film sets from its own natural size (see MediaOpened), and
+    // ViewerDisplayScale has always honoured the flag.
     private void ViewerMediaFill_Click(object sender, RoutedEventArgs e)
     {
-        // A PICTURE GOES THROUGH THE CHIPS' OWN PATH, because for a picture
-        // this button IS the chip - the same row, reached in the one state
-        // where the strip is not on screen. It has to remember, then, exactly
-        // as pressing 자름맞춤 in the panel does; the film below is the case
-        // that must not.
-        if (!ViewerMediaIsSelection)
+        // A picture, or a film: the chips' own path. For a picture this button
+        // IS the chip - the same row, reached in the one state where the strip
+        // is not on screen - and a film's press is saved as the films' rest.
+        if (!ViewerMediaIsSelection || ViewerShowingFilm)
         {
             SetViewerRestByHand(_viewerFill ? ViewerRestMode.Fit : ViewerRestMode.Fill);
             return;
         }
 
-        if (_viewerFill)
-        {
-            // 맞춤으로 되돌리기. Explicitly rather than by toggling into a
-            // number: fit is the film's own arrival state and the one this row
-            // came from.
-            _viewerZoom = null;
-            _viewerFill = false;
-        }
-        else
-        {
-            _viewerZoom = null;
-            _viewerFill = true;
-        }
-
+        // Sound on screen with its picture: the live flag only, as before -
+        // neither rest is about it.
+        _viewerZoom = null;
+        _viewerFill = !_viewerFill;
         ViewerZoomPan.X = 0;
         ViewerZoomPan.Y = 0;
         ApplyViewerZoom();
@@ -37632,29 +37640,43 @@ public partial class MainWindow : Window
     // same all along, through the same handlers; on the strip 맞춤 is the
     // natural way back from a film's 채우기, so it would have quietly undone
     // a picture's 채우기 as well. So on a film - playing or only selected -
-    // every door here changes the film on screen and nothing else, and how
-    // pictures arrive is decided from a picture. Before the slideshow line:
-    // a press on a film says nothing about the rest, so a show still owes
-    // back the one it borrowed.
+    // every door here leaves the pictures' rest alone, and how pictures arrive
+    // is decided from a picture. Before the slideshow line: a press on a film
+    // says nothing about the pictures' rest, so a show still owes back the one
+    // it borrowed.
+    //
+    // AND A FILM'S PRESS IS SAVED AS THE FILMS' OWN REST (2026-12-02, on
+    // report). Saving nothing left films on the PICTURES' rest at every arrival
+    // and every full-screen crossing: with 1:1 kept for pictures, each film
+    // came up 1:1 and went back to 1:1 on each middle click, and 맞춤 pressed
+    // on it lasted until the next film. Films keep their own now
+    // (_viewerFilmRest), which reverses the 2026-08-16 rule that a film's
+    // 채우기 is never remembered - the author's call, made knowing a film's
+    // 채우기 now carries to the next film too.
     private void SetViewerRestByHand(ViewerRestMode rest)
     {
         if (ViewerShowingFilm)
         {
+            _viewerFilmRest = rest;
             ShowViewerRest(rest);
+            _settings.ViewerFilmRest = ViewerRestText(rest);
+            _settingsService.Save(_settings);
             return;
         }
 
         _slideshowRestBefore = null;
         SetViewerRest(rest);
 
-        _settings.ViewerRest = rest switch
-        {
-            ViewerRestMode.Actual => "actual",
-            ViewerRestMode.Fill => "fill",
-            _ => "fit",
-        };
+        _settings.ViewerRest = ViewerRestText(rest);
         _settingsService.Save(_settings);
     }
+
+    private static string ViewerRestText(ViewerRestMode rest) => rest switch
+    {
+        ViewerRestMode.Actual => "actual",
+        ViewerRestMode.Fill => "fill",
+        _ => "fit",
+    };
 
     // 저장된 말을 상태로. 모르는 말은 맞춤으로 - 손으로 고친 파일이나 이 빌드가
     // 모르는 새 값이 앱을 못 열게 할 이유가 없고, 맞춤은 이 셋의 기본이다.
@@ -37699,6 +37721,19 @@ public partial class MainWindow : Window
     private double? ViewerRestZoom => _viewerRest == ViewerRestMode.Actual ? 1 : null;
 
     private bool ViewerRestIsFill => _viewerRest == ViewerRestMode.Fill;
+
+    // The films' own pair, read where a film arrives or crosses into or out of
+    // full screen.
+    private double? FilmRestZoom => _viewerFilmRest == ViewerRestMode.Actual ? 1 : null;
+
+    private bool FilmRestIsFill => _viewerFilmRest == ViewerRestMode.Fill;
+
+    // Which rest a file arrives at: a film's own, or the pictures'. For the
+    // arrival paths that can be handed either - a film's still before it plays
+    // comes through the picture paths.
+    private double? RestZoomFor(string path) => IsViewerVideo(path) ? FilmRestZoom : ViewerRestZoom;
+
+    private bool RestIsFillFor(string path) => IsViewerVideo(path) ? FilmRestIsFill : ViewerRestIsFill;
 
     private void ViewerZoomInButton_Click(object sender, RoutedEventArgs e) => StepViewerOrPdfZoom(+1);
 
@@ -38151,8 +38186,8 @@ public partial class MainWindow : Window
                 if (!string.Equals(_viewerZoomPath, path, StringComparison.OrdinalIgnoreCase))
                 {
                     _viewerZoomPath = path;
-                    _viewerZoom = ViewerRestZoom;
-                    _viewerFill = ViewerRestIsFill;
+                    _viewerZoom = RestZoomFor(path);
+                    _viewerFill = RestIsFillFor(path);
                     ViewerZoomPan.X = 0;
                     ViewerZoomPan.Y = 0;
                 }

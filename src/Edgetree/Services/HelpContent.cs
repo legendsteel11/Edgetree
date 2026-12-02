@@ -664,9 +664,9 @@ public static class HelpContent
                       "↑ ↓ while playing", "Volume - they walk the folder again once it is paused"),
                     R("재생 중 M", "음소거", "M while playing", "Mute"),
                     // The film's own 자름맞춤, which the picture's chip row has
-                    // had all along. Says it does NOT carry over, because the
-                    // picture's does and someone who met it there will expect
-                    // the same.
+                    // had all along. Since 2026-12-02 a film's size carries to
+                    // the next film as a picture's does to the next picture,
+                    // each kept apart, so the row needs no word on it.
                     R("컨트롤 패널 위 채우기 · 우클릭 → 영상 크기 → 채우기", "패널을 꽉 채우고 넘치는 부분은 잘라냄",
                       "Fill above the playback controls · Right-click → Video size → Fill",
                       "Fills the panel and crops the overflow"),

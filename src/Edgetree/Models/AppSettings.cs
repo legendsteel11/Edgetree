@@ -1055,6 +1055,16 @@ public class AppSettings
     // 둔다. 쇼가 빌려 간 것까지 담기면 한 번 돌린 것이 취향으로 굳는다.
     public string ViewerRest { get; set; } = "fit";
 
+    // How a FILM arrives and what full screen puts it at: the same three words
+    // as ViewerRest, kept apart from it (2026-12-02, on report). A film had
+    // been taking the pictures' rest - 1:1 kept for pictures put every film at
+    // 1:1, on arrival and on each full-screen crossing - while a size pressed
+    // on a film was saved nowhere, so it had to be pressed again every time.
+    // Written only by a size pressed with a film on screen
+    // (SetViewerRestByHand); a picture's press never reaches it, and a film's
+    // never reaches ViewerRest.
+    public string ViewerFilmRest { get; set; } = "fit";
+
     // The last area a crop took, in the file's own pixels: x, y, width,
     // height (2026-11-03, on request). The picture bar's 이전 영역 불러오기 puts
     // it back on another picture, so a run of captures of the same page

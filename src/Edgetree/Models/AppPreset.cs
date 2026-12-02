@@ -140,6 +140,10 @@ public class AppPreset
         // 자름맞춤으로 열리는 것은 그 프리셋이 하려던 말 그 자체다.
         nameof(AppSettings.ViewerRest),
 
+        // A film's own size (2026-12-02), on the same terms as the pictures'
+        // above. A preset saved before it existed leaves it as it is.
+        nameof(AppSettings.ViewerFilmRest),
+
         // The text view's line numbers (2026-10-11): a display switch on the
         // panel like the name line and the clock, and as free to apply.
         nameof(AppSettings.ViewerTextLineNumbers),
