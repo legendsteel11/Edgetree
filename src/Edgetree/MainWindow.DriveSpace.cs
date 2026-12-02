@@ -7,9 +7,11 @@ namespace SidebarExplorer.App;
 
 // ----- 드라이브 남은 용량 ----------------------------------------------------
 //
-// Each drive row says how much of it is free, after its name in the tree and
-// as a bar under the caption when the panel shows the drive (2026-12-02, on
-// request).
+// Each drive row says how much of it is free, as a bar under the caption when
+// the panel shows the drive, and after its name in the tree while 드라이브 용량
+// 표시 is on - off by default, since the text is long beside a narrow tree
+// (2026-12-02, on request). The reads below run either way: the panel uses
+// them whatever the option says.
 //
 // WHO ASKS, AND WHEN. The numbers come from the volume, so they are read off
 // the UI thread, and by two different hands:

@@ -971,6 +971,7 @@ public partial class MainWindow : Window
         ApplyFolderIconVisibility();
         ApplyFileIconVisibility();
         ApplyDriveIconVisibility();
+        ApplyDriveSpaceVisibility();
         ApplyTitleTextVisibility();
         ApplyHeaderIcon();
 
@@ -9638,6 +9639,13 @@ public partial class MainWindow : Window
                 LogClickLine("options menu: a 기본 설정 row is missing");
             }
 
+            // On its own rather than in the chain above: a row added later
+            // should not be able to take the older rows down with it.
+            if (FindMenuItem(generalSettings, "showDriveSpace") is { } showDriveSpace)
+            {
+                showDriveSpace.IsChecked = _settings.ShowDriveSpace;
+            }
+
             if (FindMenuItem(sidePanel, "sidePanelShow") is { } panelShow &&
                 FindMenuItem(sidePanel, "favoritesAtBottom") is { } favoritesAtBottom &&
                 FindMenuItem(sidePanel, "bookmarkNumbers") is { } bookmarkNumbers)
@@ -11827,6 +11835,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ShowDriveSpaceMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem menuItem)
+        {
+            _settings.ShowDriveSpace = menuItem.IsChecked;
+            _settingsService.Save(_settings);
+            ApplyDriveSpaceVisibility();
+        }
+    }
+
     private void ShowPanelDividersMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem menuItem)
@@ -13304,6 +13322,7 @@ public partial class MainWindow : Window
             ApplyFolderIconVisibility();
             ApplyFileIconVisibility();
             ApplyDriveIconVisibility();
+            ApplyDriveSpaceVisibility();
             ApplyTitleTextVisibility();
             ApplyHeaderIcon();
             ApplyPathBarVisibility();
@@ -13766,6 +13785,13 @@ public partial class MainWindow : Window
     private void ApplyDriveIconVisibility()
     {
         Resources["DriveIconVisibility"] = _settings.ShowDriveIcons ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // The tree's space text only; the panel's bar under a selected drive stays
+    // either way, and the reads go on for it (see DriveSpace).
+    private void ApplyDriveSpaceVisibility()
+    {
+        Resources["DriveSpaceTreeVisibility"] = _settings.ShowDriveSpace ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // Scales the row icon's size and margins with the tree's FontSize - same

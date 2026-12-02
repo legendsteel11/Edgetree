@@ -270,6 +270,9 @@ public static class Strings
     // 분명해야 해서 "드라이브 아이콘" 그대로다 - 이 셋은 서로의 예외가 아니라
     // 각자 한 종류의 행을 맡는다.
     public static string MenuShowDriveIcons = "드라이브 아이콘";
+    // The space text after a drive's name in the tree (2026-12-02). The
+    // label asked for, in the 표시 shape `내 PC 아이콘 표시` already uses.
+    public static string MenuShowDriveSpace = "드라이브 용량 표시";
     // 2026-08-17: `제목 표시줄 타이틀 제거`였음. 이 묶음의 다른 줄은 전부 켜면
     // 보이는 쪽(`폴더 아이콘`·`드라이브 아이콘`·`영역 구분선`)인데 이 줄만 반대라,
     // 체크가 무엇을 뜻하는지 줄마다 다시 읽어야 했음.
@@ -1401,6 +1404,7 @@ public static class Strings
         MenuShowFolderIcons = "Show folder icons";
         MenuShowFileIcons = "Show file icons";
         MenuShowDriveIcons = "Show drive icons";
+        MenuShowDriveSpace = "Show drive space";
         MenuTitleBarTitle = "Title bar text";
         MenuTitleBarMyComputerIcon = "Show This PC icon";
         MenuDragMoves = "Drag moves (hold Ctrl to copy)";

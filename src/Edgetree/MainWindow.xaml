@@ -287,6 +287,12 @@
              icons in the window that differ from one another and say what a
              row IS - with it. -->
         <Visibility x:Key="DriveIconVisibility">Visible</Visibility>
+        <!-- 드라이브 용량 표시 (2026-12-02): the space text after a drive's name.
+             Off by default - the text is long beside a narrow tree - and the
+             panel's bar under a selected drive shows the same numbers either
+             way. Set from AppSettings.ShowDriveSpace by
+             ApplyDriveSpaceVisibility. -->
+        <Visibility x:Key="DriveSpaceTreeVisibility">Collapsed</Visibility>
 
         <!-- Row icon/name size/margins - see MainWindow.xaml.cs's
              ApplyIconMetrics for how these four are actually computed
@@ -2400,6 +2406,12 @@
                         IsCheckable="True"
                         AutomationProperties.AutomationId="showDriveIcons"
                         Click="ShowDriveIconsMenuItem_Click"/>
+                <!-- Under the drive icons because it is the other thing a drive
+                     row can carry (2026-12-02, on request). -->
+                <MenuItem Header="{x:Static services:Strings.MenuShowDriveSpace}"
+                        IsCheckable="True"
+                        AutomationProperties.AutomationId="showDriveSpace"
+                        Click="ShowDriveSpaceMenuItem_Click"/>
                 <!-- Reads the same way round as its neighbours since 2026-08-17:
                      checked means the text is THERE. The stored setting is still
                      the "hide" one, inverted once at this boundary - see
@@ -4840,7 +4852,8 @@
                      after the name: the name takes what it needs first and
                      trims last, and the space text gets what is left, with its
                      own ellipsis. Collapsed on every row that is not a drive
-                     (HasDriveSpace), so those skip its measure entirely.
+                     (HasDriveSpace), so those skip its measure entirely, and
+                     on drive rows too while 드라이브 용량 표시 is off.
                      NOT TWO RUNS IN ONE TEXTBLOCK, which was built first and
                      looked the same - with a shared baseline for free - but
                      takes every row in the tree off TextBlock's plain-text
@@ -5075,11 +5088,13 @@
                 </Border>
             </Grid>
             <HierarchicalDataTemplate.Triggers>
+                <!-- Shown only where there is something to say, and then only
+                     if 드라이브 용량 표시 is on (the resource). -->
                 <DataTrigger Binding="{Binding HasDriveSpace}"
                         Value="True">
                     <Setter TargetName="DriveSpaceText"
                             Property="Visibility"
-                            Value="Visible"/>
+                            Value="{DynamicResource DriveSpaceTreeVisibility}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsEditing}"
                         Value="True">

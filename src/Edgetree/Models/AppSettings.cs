@@ -900,6 +900,12 @@ public class AppSettings
     // tell you what a row IS rather than that it is a folder.
     public bool ShowDriveIcons { get; set; } = true;
 
+    // 드라이브 용량 표시 (2026-12-02): the free space after each drive's name in
+    // the tree. Off by default - "C: (930GB 중 609GB 사용 가능)" is long beside
+    // a narrow tree, and the panel shows the same numbers under a selected
+    // drive whether this is on or not.
+    public bool ShowDriveSpace { get; set; } = false;
+
     // "제목 표시줄 타이틀 제거" - hides the "내 PC"/"This PC" text in the title bar
     // (RootPathText), for someone who wants the title bar as bare as possible.
     // Doesn't touch the Debug-only "(DEBUG)" suffix's own logic (see
