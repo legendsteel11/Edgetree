@@ -3313,6 +3313,31 @@ public partial class MainWindow : Window
         return false;
     }
 
+    // THE SAME CASE ON ONE MONITOR: a taskbar on the docked side (2026-12-02,
+    // on report). Windows can now put the taskbar on the left or right, and the
+    // sidebar docks against the work area beside it - so the slide out and back
+    // ran across the taskbar, and the topmost sidebar covered it for the length
+    // of the slide: autohide.log had the docked left at 48 (a 48px taskbar at
+    // 0..48) and every slide going to -249. Anything else that takes that edge
+    // out of the work area (an app bar) is the same thing. Measured on the
+    // monitor's own bounds against its work area, both in physical pixels.
+    // No slide then, as with a screen beyond the edge; clipping the window to
+    // the work area through the slide was the other way, judged not worth the
+    // per-frame region changes for an animation.
+    private bool HasBarAtDockedEdge()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var current = System.Windows.Forms.Screen.FromHandle(hwnd);
+        return _settings.DockOnRight
+            ? current.WorkingArea.Right < current.Bounds.Right
+            : current.WorkingArea.Left > current.Bounds.Left;
+    }
+
     // The window's parked position: one full width beyond the docked edge.
     //
     // Back to moving the WINDOW rather than its contents. Translating the
@@ -3482,7 +3507,7 @@ public partial class MainWindow : Window
     // landed on the neighbouring display, and PositionToWorkArea, which asks
     // which monitor the window is currently on, then docked it to that one
     // (2026-08-05).
-    private bool CanSlide => _settings.AutoHideSlide && !HasScreenBeyondDockedEdge();
+    private bool CanSlide => _settings.AutoHideSlide && !HasScreenBeyondDockedEdge() && !HasBarAtDockedEdge();
 
 
     // Clamped defensively at the point of use (like MaxItemsPerFolder/
