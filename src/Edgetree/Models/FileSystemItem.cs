@@ -79,9 +79,11 @@ public class FileSystemItem : INotifyPropertyChanged
     public long DriveFreeBytes { get; private set; } = -1;
 
     // What the tree prints after the drive's name, leading space included,
-    // in a smaller size (the row template's second Run). Empty, not null, when
-    // there is nothing to say, so the Run collapses to nothing.
+    // in a smaller size (the row template's DriveSpaceText). Empty when there
+    // is nothing to say, and then HasDriveSpace keeps that text collapsed.
     public string DriveSpaceText { get; private set; } = string.Empty;
+
+    public bool HasDriveSpace => DriveSpaceText.Length > 0;
 
     public void SetDriveSpace(long total, long free)
     {
@@ -100,8 +102,13 @@ public class FileSystemItem : INotifyPropertyChanged
         // words but not the numbers, still reaches it on the next read.
         if (DriveSpaceText != text)
         {
+            bool had = HasDriveSpace;
             DriveSpaceText = text;
             OnPropertyChanged(nameof(DriveSpaceText));
+            if (!had)
+            {
+                OnPropertyChanged(nameof(HasDriveSpace));
+            }
         }
     }
 
@@ -113,6 +120,7 @@ public class FileSystemItem : INotifyPropertyChanged
         {
             DriveSpaceText = string.Empty;
             OnPropertyChanged(nameof(DriveSpaceText));
+            OnPropertyChanged(nameof(HasDriveSpace));
         }
     }
 

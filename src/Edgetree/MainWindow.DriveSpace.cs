@@ -34,12 +34,17 @@ public partial class MainWindow
     private const int DriveSpaceIntervalSeconds = 30;
 
     private System.Windows.Threading.DispatcherTimer? _driveSpaceTimer;
-    private bool _localDriveSpaceReadRunning;
+
+    // Local drives being read right now, one read each. Per drive rather than
+    // one flag for the lot: a cloud provider's virtual drive answers this from
+    // its own process and may be slow or stuck, and a single flag would have
+    // let one such drive stop every other drive's number with it.
+    private readonly HashSet<string> _localDriveSpaceInFlight = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (long Total, long Free)> _driveSpaceKnown =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _driveSpaceReadAt = new(StringComparer.OrdinalIgnoreCase);
 
-    private static bool HasDriveSpace(FileSystemItem root) => root.DriveKind is not null;
+    private static bool IsDriveRow(FileSystemItem root) => root.DriveKind is not null;
 
     private void StartDriveSpaceWatch()
     {
@@ -59,34 +64,37 @@ public partial class MainWindow
 
     // onlyPath: the drive the panel has just landed on, read now whatever the
     // timer says. Null: every local drive.
-    private async void RefreshLocalDriveSpace(string? onlyPath = null)
+    private void RefreshLocalDriveSpace(string? onlyPath = null)
     {
-        if (_localDriveSpaceReadRunning)
-        {
-            return;
-        }
-
         var paths = _roots
-            .Where(r => HasDriveSpace(r) && !r.IsOnNetworkDrive)
+            .Where(r => IsDriveRow(r) && !r.IsOnNetworkDrive)
             .Select(r => r.FullPath)
             .Where(p => onlyPath is null || string.Equals(p, onlyPath, StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        if (paths.Count == 0)
-        {
-            return;
-        }
 
-        _localDriveSpaceReadRunning = true;
+        foreach (string path in paths)
+        {
+            if (_localDriveSpaceInFlight.Add(path))
+            {
+                ReadLocalDriveSpace(path);
+            }
+        }
+    }
+
+    private async void ReadLocalDriveSpace(string path)
+    {
         try
         {
-            var read = await Task.Run(() => paths.ToDictionary(
-                p => p, p => DriveSpace.Read(p), StringComparer.OrdinalIgnoreCase));
-            ApplyDriveSpace(read);
+            var space = await Task.Run(() => DriveSpace.Read(path));
+            ApplyDriveSpace(new Dictionary<string, (long Total, long Free)?>(StringComparer.OrdinalIgnoreCase)
+            {
+                [path] = space
+            });
         }
         finally
         {
-            _localDriveSpaceReadRunning = false;
+            _localDriveSpaceInFlight.Remove(path);
         }
     }
 
@@ -95,7 +103,7 @@ public partial class MainWindow
     // answer.
     private HashSet<string> NetworkDriveSpaceDue(IEnumerable<FileSystemItem> networkRoots)
         => networkRoots
-            .Where(r => HasDriveSpace(r) && IsDriveSpaceDue(r.FullPath))
+            .Where(r => IsDriveRow(r) && IsDriveSpaceDue(r.FullPath))
             .Select(r => r.FullPath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -124,7 +132,7 @@ public partial class MainWindow
 
             foreach (var root in _roots)
             {
-                if (HasDriveSpace(root) && string.Equals(root.FullPath, path, StringComparison.OrdinalIgnoreCase))
+                if (IsDriveRow(root) && string.Equals(root.FullPath, path, StringComparison.OrdinalIgnoreCase))
                 {
                     if (space is { } value)
                     {
@@ -157,7 +165,7 @@ public partial class MainWindow
     {
         foreach (var root in _roots)
         {
-            if (HasDriveSpace(root) && _driveSpaceKnown.TryGetValue(root.FullPath, out var known))
+            if (IsDriveRow(root) && _driveSpaceKnown.TryGetValue(root.FullPath, out var known))
             {
                 root.SetDriveSpace(known.Total, known.Free);
             }
@@ -173,7 +181,7 @@ public partial class MainWindow
     {
         if (!_viewerOpen ||
             ViewerItem is not { Parent: null, DriveTotalBytes: > 0 } drive ||
-            !HasDriveSpace(drive))
+            !IsDriveRow(drive))
         {
             ViewerDriveSpacePanel.Visibility = Visibility.Collapsed;
             return;
@@ -199,7 +207,7 @@ public partial class MainWindow
     {
         UpdateViewerDriveSpace();
 
-        if (current is not { Parent: null } || !HasDriveSpace(current) ||
+        if (current is not { Parent: null } || !IsDriveRow(current) ||
             (_driveSpaceReadAt.TryGetValue(current.FullPath, out long at) &&
              Environment.TickCount64 - at < 5000))
         {
